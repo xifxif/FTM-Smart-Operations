@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block page_title %}ODC{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>ODC &mdash; {{ odc_name }}</h2>
+        <p class="page-subtitle">Status port pada panel ODC terpilih.</p>
+    </div>
+
+    {% if mode == 'edit_odc' %}
+    <a href="{{ url_for('action.cancel_edit_port') }}" class="btn btn-ghost">
+        <i class="bi bi-x-circle"></i> Batal
+    </a>
+    {% elif mode == 'add' %}
+    <a href="{{ url_for('action.wizard_cancel') }}" class="btn btn-ghost">
+        <i class="bi bi-x-circle"></i> Batal
+    </a>
+    {% endif %}
+</div>
+
+{% if mode == 'edit_odc' %}
+<div class="alert alert-warning">
+    <strong>Mode Edit:</strong> Silahkan pilih port yang masih kosong.
+</div>
+{% elif mode == 'add' %}
+<div class="alert alert-info">
+    <strong>Tambah Koneksi Baru:</strong> Silahkan pilih port yang masih kosong.
+    {% if session.add_wizard and session.add_wizard.done %}
+        <div class="mt-1">
+            Sudah dipilih:
+            {% for s in session.add_wizard.done %}
+                <span class="badge bg-success me-1">{{ {'gpon':'OLT/GPON','ea':'EA','oa':'OA','odc':'ODC'}[s] }}</span>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% if session.add_wizard and session.add_wizard.done %}
+        <div class="mt-1">
+            Sudah dipilih:
+            {% for s in session.add_wizard.done %}
+                <span class="badge bg-success me-1">{{ {'gpon':'OLT/GPON','ea':'EA','oa':'OA','odc':'ODC'}[s] }}</span>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <label class="form-label"><strong>Area</strong></label>
+        <select class="form-select" onchange="changeArea(this.value)" {% if mode == 'edit_odc' or (mode == 'add' and session.add_wizard and session.add_wizard.area) %}disabled{% endif %}>
+            {% for a in area_options %}
+                <option value="{{ a }}" {% if area == a %}selected{% endif %}>{{ a }}</option>
+            {% endfor %}
+        </select>
+        {% if mode == 'edit_odc' or (mode == 'add' and session.add_wizard and session.add_wizard.area) %}
+        {% endif %}
+    </div>
+
+    <div class="col-md-5">
+        <label class="form-label"><strong>ODC</strong></label>
+        <select class="form-select" onchange="changeRack(this.value)" {% if not odc_racks %}disabled{% endif %}>
+            {% for r in odc_racks %}
+                {% set label = r[4:] if r.startswith('ODC-') else r %}
+                <option value="{{ r }}" {% if r == odc_name %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label"><strong>Panel</strong></label>
+        <select class="form-select" onchange="changePanel(this.value)" {% if not odc_racks %}disabled{% endif %}>
+            {% for p in range(1, 9) %}
+                <option value="{{ p }}" {% if p == panel %}selected{% endif %}>Panel {{ p }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<div class="panel-container">
+
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <h4 class="mb-0">{{ odc_name if odc_racks else '-' }} &mdash; Panel {{ panel }}</h4>
+        <div class="panel-legend">
+            <span><span class="dot isi-terpakai"></span>Isi Terpakai</span>
+            <span><span class="dot kosong-baik"></span>Kosong Baik</span>
+            <span><span class="dot kosong-rusak"></span>Kosong Rusak</span>
+            <span><span class="dot kosong"></span>Belum Ada Data</span>
+        </div>
+    </div>
+
+    {% if not odc_racks %}
+
+        <p class="text-muted mb-0">Belum ada data ODC untuk filter ini.</p>
+
+    {% else %}
+
+    <div class="table-responsive-wrap" style="overflow-x:auto;">
+    <table class="table table-bordered text-center align-middle panel-table mb-0">
+        <thead>
+            <tr>
+                <th>PORT</th>
+                {% for port in range(1,13) %}
+                    <th>{{ "%02d"|format(port) }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th>Status</th>
+                {% for port in range(1,13) %}
+                <td>
+                    {% set p = used_ports.get(port) %}
+                    {% if p and p.status != 'kosong-baik' %}
+                        <a href="{{ url_for('connection.connection_detail', id=p.id,
+                                back='odc', rack=odc_name, panel=panel, area=area) }}"
+                           title="Port {{ '%02d'|format(port) }} — {{ p.label }}">
+                            <div class="port {{ p.status }}"></div>
+                        </a>
+                    {% elif mode == 'edit_odc' %}
+                        <a class="port-link"
+                           href="{{ url_for('action.save_edit_odc', odc_name=odc_name, panel='PANEL-' ~ panel, port=port, area=area, absorb_id=p.id if p else None) }}"
+                           title="Port {{ '%02d'|format(port) }} — {{ p.label ~ ', ' if p }}klik untuk pindahkan koneksi ke sini">
+                            <div class="port {{ p.status if p else 'kosong' }}"></div>
+                        </a>
+                    {% else %}
+                        <a class="port-link"
+                           href="{{ url_for('action.wizard_pick_odc', odc_name=odc_name, panel='PANEL-' ~ panel, port=port, area=area, absorb_id=p.id if p else None) }}"
+                           title="Port {{ '%02d'|format(port) }} — {{ (p.label ~ ', klik untuk pakai port ini') if p else 'klik untuk pilih ODC di sini' }}">
+                            <div class="port {{ p.status if p else 'kosong' }}"></div>
+                        </a>
+                    {% endif %}
+                </td>
+                {% endfor %}
+            </tr>
+        </tbody>
+    </table>
+    </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+
+const currentRack = {{ odc_name|tojson }};
+const currentArea = {{ area|tojson }};
+const currentMode = {{ mode|tojson }};
+
+function changeArea(area){
+
+    window.location =
+        "/odc/default/1?mode=" + currentMode + (area ? "&area=" + area : "");
+}
+
+function changeRack(rack){
+
+    let url = "/odc/" + encodeURIComponent(rack) + "/{{ panel }}?mode=" + currentMode;
+
+    if (currentArea) url += "&area=" + currentArea;
+
+    window.location = url;
+}
+
+function changePanel(panel){
+
+    let url = "/odc/" + encodeURIComponent(currentRack) + "/" + panel + "?mode=" + currentMode;
+
+    if (currentArea) url += "&area=" + currentArea;
+
+    window.location = url;
+}
+
+</script>
+
+{% endblock %}

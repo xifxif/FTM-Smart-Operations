@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block page_title %}GPON{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>GPON</h2>
+        <p class="page-subtitle">Status seluruh slot &amp; port pada OLT terpilih.</p>
+    </div>
+
+    {% if mode == 'edit_gpon' %}
+    <a href="{{ url_for('action.cancel_edit_port') }}" class="btn btn-ghost">
+        <i class="bi bi-x-circle"></i> Batal
+    </a>
+    {% elif mode == 'add' %}
+    <a href="{{ url_for('action.wizard_cancel') }}" class="btn btn-ghost">
+        <i class="bi bi-x-circle"></i> Batal
+    </a>
+    {% endif %}
+</div>
+
+{% if mode == 'edit_gpon' %}
+<div class="alert alert-warning">
+    <strong>Mode Edit:</strong> Silahkan pilih port yang masih kosong.
+</div>
+{% elif mode == 'add' %}
+<div class="alert alert-info">
+    <strong>Tambah Koneksi Baru:</strong> Silahkan pilih port yang masih kosong.
+    {% if session.add_wizard and session.add_wizard.done %}
+        <div class="mt-1">
+            Sudah dipilih:
+            {% for s in session.add_wizard.done %}
+                <span class="badge bg-success me-1">{{ {'gpon':'OLT/GPON','ea':'EA','oa':'OA','odc':'ODC'}[s] }}</span>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <label class="form-label"><strong>Area</strong></label>
+        <select class="form-select" onchange="changeRegion(this.value)" {% if mode in ('add', 'edit_gpon') %}disabled{% endif %}>
+            {% for region in regions %}
+                <option value="{{ region }}" {% if region == selected_region %}selected{% endif %}>
+                    {{ region }}
+                </option>
+            {% endfor %}
+        </select>
+        {% if mode in ('add', 'edit_gpon') %}
+        {% endif %}
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label"><strong>STO</strong></label>
+        <select class="form-select" onchange="changeSTO(this.value)" {% if mode in ('add', 'edit_gpon') %}disabled{% endif %}>
+            {% for item in sto_list %}
+                <option value="{{ item }}" {% if item == sto %}selected{% endif %}>
+                    {{ item }}
+                </option>
+            {% endfor %}
+        </select>
+        {% if mode in ('add', 'edit_gpon') %}
+        {% endif %}
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label"><strong>OLT</strong></label>
+        <select class="form-select" onchange="changeOLT(this.value)" {% if not olt_list %}disabled{% endif %}>
+            {% for item in olt_list %}
+                <option value="{{ item }}" {% if item == olt %}selected{% endif %}>
+                    {{ item }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<div class="panel-container">
+
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <h4 class="mb-0">{{ olt if olt_list else '-' }}</h4>
+        <div class="panel-legend">
+            <span><span class="dot isi-terpakai"></span>Isi Terpakai</span>
+            <span><span class="dot kosong-baik"></span>Kosong Baik</span>
+            <span><span class="dot kosong-rusak"></span>Kosong Rusak</span>
+            <span><span class="dot kosong"></span>Belum Ada Data</span>
+        </div>
+    </div>
+
+    {% if not olt_list %}
+
+        <p class="text-muted mb-0">Belum ada data OLT GPON untuk STO <strong>{{ sto }}</strong>.</p>
+
+    {% else %}
+
+    <div class="table-responsive-wrap" style="overflow-x:auto;">
+    <table class="table table-bordered text-center align-middle panel-table mb-0">
+        <thead>
+            <tr>
+                <th>PORT</th>
+                {% for slot in range(1, 19) %}
+                    {% if slot == 9 %}
+                        <th class="bg-warning text-dark">SLOT {{ slot }}<br><small>SCUN</small></th>
+                    {% elif slot == 10 %}
+                        <th class="bg-warning text-dark">SLOT {{ slot }}<br><small>MCUA</small></th>
+                    {% elif slot == 14 %}
+                        <th class="bg-secondary text-white">SLOT {{ slot }}<br><small>N/A</small></th>
+                    {% else %}
+                        <th>SLOT {{ slot }}</th>
+                    {% endif %}
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for port in range(1, 17) %}
+            <tr>
+                <th>PORT {{ port }}</th>
+
+                {% for slot in range(1, 19) %}
+
+                    {% if slot == 9 %}
+                        {% if port == 1 %}
+                        <td rowspan="16" class="bg-warning align-middle fw-bold">SCUN</td>
+                        {% endif %}
+
+                    {% elif slot == 10 %}
+                        {% if port == 1 %}
+                        <td rowspan="16" class="bg-warning align-middle fw-bold">MCUA</td>
+                        {% endif %}
+
+                    {% elif slot == 14 %}
+                        {% if port == 1 %}
+                        <td rowspan="16" class="bg-secondary text-white align-middle fw-bold">N/A</td>
+                        {% endif %}
+
+                    {% else %}
+                        <td>
+                            {% set p = used_ports.get((slot, port)) %}
+                            {% if p and p.status != 'kosong-baik' %}
+                                <a href="{{ url_for(
+                                    'connection.connection_detail',
+                                    id=p.id,
+                                    back='gpon',
+                                    sto=sto,
+                                    olt=olt,
+                                    region=selected_region,
+                                    mode=mode
+                                ) }}"
+                                   title="Slot {{ slot }} Port {{ port }} — {{ p.label }}">
+                                    <div class="port {{ p.status }}"></div>
+                                </a>
+                            {% elif mode == 'edit_gpon' %}
+                                <a class="port-link"
+                                   href="{{ url_for('action.save_edit_gpon', sto=sto, olt=olt, olt_slot=slot, olt_port=port, absorb_id=p.id if p else None) }}"
+                                   title="Slot {{ slot }} Port {{ port }} — {{ p.label ~ ', ' if p }}klik untuk pindahkan koneksi ke sini">
+                                    <div class="port {{ p.status if p else 'kosong' }}"></div>
+                                </a>
+                            {% else %}
+                                <a class="port-link"
+                                   href="{{ url_for(
+                                       'action.wizard_pick_gpon',
+                                       sto=sto,
+                                       olt=olt,
+                                       olt_slot=slot,
+                                       olt_port=port,
+                                       region=selected_region,
+                                       absorb_id=p.id if p else None
+                                   ) }}"
+                                   title="Slot {{ slot }} Port {{ port }} — {{ (p.label ~ ', klik untuk pakai port ini') if p else 'klik untuk pilih OLT/GPON di sini' }}">
+                                    <div class="port {{ p.status if p else 'kosong' }}"></div>
+                                </a>
+                            {% endif %}
+                        </td>
+                    {% endif %}
+
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+
+function changeRegion(region){
+
+    const firstSTO = {
+        {% for region_name, stos in regions.items() %}
+        "{{ region_name }}": "{{ stos[0] }}"{% if not loop.last %},{% endif %}
+        {% endfor %}
+    };
+
+    const sto = firstSTO[region];
+
+    window.location =
+        "/gpon/" + sto + "/default?region=" + region + "&mode={{ mode }}";
+}
+
+function changeSTO(sto){
+
+    window.location =
+        "/gpon/" + sto + "/default?region={{ selected_region }}&mode={{ mode }}";
+}
+
+function changeOLT(olt){
+
+    window.location =
+        "/gpon/{{ sto }}/" + encodeURIComponent(olt) +
+        "?region={{ selected_region }}&mode={{ mode }}";
+}
+
+</script>
+
+{% endblock %}

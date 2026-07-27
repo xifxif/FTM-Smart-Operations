@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block page_title %}Tambah STO{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <span class="section-eyebrow"><i class="bi bi-signpost-split"></i> Data</span>
+        <h2>Tambah STO</h2>
+        <p class="page-subtitle">
+            STO yang ditambahkan di sini otomatis muncul sebagai pilihan
+            STO/Area di halaman GPON/OLT, EA, OA, dan ODC.
+        </p>
+    </div>
+</div>
+
+<div class="form-section">
+    <div class="form-section-title"><i class="bi bi-plus-circle-fill"></i> Tambah STO Baru</div>
+
+    <form method="POST" id="stoForm">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Kode STO</label>
+                <input type="text" name="kode" class="form-control" placeholder="Contoh: CKR" required maxlength="10">
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Wilayah</label>
+                <select name="wilayah" id="wilayahSelect" class="form-select" onchange="toggleWilayahBaru(this.value)" required>
+                    <option value="">Pilih Wilayah</option>
+                    {% for region in regions.keys() %}
+                        <option value="{{ region }}">{{ region }}</option>
+                    {% endfor %}
+                    <option value="__baru__">Wilayah baru...</option>
+                </select>
+            </div>
+
+            <div class="col-md-4" id="wilayahBaruWrap" style="display:none;">
+                <label class="form-label">Nama Wilayah Baru</label>
+                <input type="text" name="wilayah_baru" id="wilayahBaruInput" class="form-control" placeholder="Contoh: Cikoneng Raya">
+            </div>
+
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-brand">
+                    Simpan
+                </button>
+            </div>
+        </div>
+        <small class="text-muted d-block mt-2">
+            Kalau memilih wilayah yang sudah ada, STO baru ini akan mengikuti kode
+            Area wilayah tsb. Kalau membuat wilayah baru, kode STO ini otomatis
+            menjadi kode Area untuk wilayah barunya.
+        </small>
+    </form>
+</div>
+
+<div class="panel-block mt-4">
+    <div class="panel-block-title">Daftar Wilayah &amp; STO</div>
+    <div class="panel-block-sub">Gabungan STO bawaan sistem dan STO yang sudah ditambahkan.</div>
+
+    <div class="table-responsive-wrap" style="overflow-x:auto;">
+    <table class="table table-bordered align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Wilayah</th>
+                <th>Kode Area</th>
+                <th>Daftar STO</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for region, stos in regions.items() %}
+            <tr>
+                <td><strong>{{ region }}</strong></td>
+                <td>{{ stos[0] if stos else '-' }}</td>
+                <td>
+                    {% for s in stos %}
+                        <span class="badge bg-secondary me-1">{{ s }}</span>
+                    {% endfor %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+{% if extra_stos %}
+<div class="panel-block mt-4">
+    <div class="panel-block-title">STO</div>
+
+    <div class="table-responsive-wrap" style="overflow-x:auto;">
+    <table class="table table-bordered align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Kode STO</th>
+                <th>Wilayah</th>
+                <th>Kode Area</th>
+                <th>Ditambahkan</th>
+                <th class="text-center" style="width:110px;">Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in extra_stos %}
+            <tr>
+                <td>{{ s.kode }}</td>
+                <td>{{ s.wilayah }}</td>
+                <td>{{ s.area }}</td>
+                <td>{{ s.created_at.strftime('%d-%m-%Y %H:%M') if s.created_at else '-' }}</td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-secondary me-1"
+                            data-bs-toggle="modal" data-bs-target="#editStoModal{{ s.id }}"
+                            title="Edit STO">
+                        <i class="bi bi-pencil-fill"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                            data-bs-toggle="modal" data-bs-target="#deleteStoModal{{ s.id }}"
+                            title="Hapus STO">
+                        <i class="bi bi-trash-fill"></i>
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+{% for s in extra_stos %}
+<div class="modal fade" id="editStoModal{{ s.id }}" tabindex="-1" aria-labelledby="editStoModalLabel{{ s.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('sto.sto_edit', sto_id=s.id) }}">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editStoModalLabel{{ s.id }}">Edit STO {{ s.kode }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Kode STO</label>
+                        <input type="text" name="kode" class="form-control" value="{{ s.kode }}" required maxlength="10">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Wilayah</label>
+                        <select name="wilayah" id="editWilayahSelect{{ s.id }}" class="form-select"
+                                onchange="toggleEditWilayahBaru('{{ s.id }}', this.value)" required>
+                            {% for region in regions.keys() %}
+                                <option value="{{ region }}" {% if region == s.wilayah %}selected{% endif %}>{{ region }}</option>
+                            {% endfor %}
+                            <option value="__baru__">+ Buat wilayah baru...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="editWilayahBaruWrap{{ s.id }}" style="display:none;">
+                        <label class="form-label">Nama Wilayah Baru</label>
+                        <input type="text" name="wilayah_baru" id="editWilayahBaruInput{{ s.id }}" class="form-control" placeholder="Contoh: Cikoneng Raya">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-brand">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteStoModal{{ s.id }}" tabindex="-1" aria-labelledby="deleteStoModalLabel{{ s.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('sto.sto_delete', sto_id=s.id) }}">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteStoModalLabel{{ s.id }}">Hapus STO {{ s.kode }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">
+                        Yakin mau menghapus STO <strong>{{ s.kode }}</strong> dari wilayah
+                        <strong>{{ s.wilayah }}</strong>? Tindakan ini tidak bisa dibatalkan.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+<script>
+function toggleWilayahBaru(value){
+    const wrap = document.getElementById('wilayahBaruWrap');
+    const input = document.getElementById('wilayahBaruInput');
+
+    if (value === '__baru__') {
+        wrap.style.display = '';
+        input.required = true;
+    } else {
+        wrap.style.display = 'none';
+        input.required = false;
+    }
+}
+
+function toggleEditWilayahBaru(id, value){
+    const wrap = document.getElementById('editWilayahBaruWrap' + id);
+    const input = document.getElementById('editWilayahBaruInput' + id);
+
+    if (value === '__baru__') {
+        wrap.style.display = '';
+        input.required = true;
+    } else {
+        wrap.style.display = 'none';
+        input.required = false;
+    }
+}
+</script>
+
+{% endblock %}

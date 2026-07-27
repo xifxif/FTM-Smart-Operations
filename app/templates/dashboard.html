@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>Dashboard</h2>
+        <p class="page-subtitle">Ringkasan status jaringan FTTH area Tasikmalaya.</p>
+    </div>
+</div>
+
+<div class="row g-3">
+
+    <div class="col-6 col-lg-3">
+        <div class="card card-dashboard">
+            <div class="card-body">
+                <div class="stat-top">
+                    <div class="stat-icon bg-blue"><i class="bi bi-hdd-network-fill"></i></div>
+                </div>
+                <div class="stat-label">Total GPON / OLT</div>
+                <div class="stat-value">{{ total_gpon }}</div>
+                <div class="stat-trend">Perangkat OLT terdaftar</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="card card-dashboard">
+            <div class="card-body">
+                <div class="stat-top">
+                    <div class="stat-icon bg-amber"><i class="bi bi-lightning-charge-fill"></i></div>
+                </div>
+                <div class="stat-label">Total Rack EA</div>
+                <div class="stat-value">{{ total_ea }}</div>
+                <div class="stat-trend">Rack Electrical Amplifier</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="card card-dashboard">
+            <div class="card-body">
+                <div class="stat-top">
+                    <div class="stat-icon bg-violet"><i class="bi bi-diagram-3-fill"></i></div>
+                </div>
+                <div class="stat-label">Total Rack OA</div>
+                <div class="stat-value">{{ total_oa }}</div>
+                <div class="stat-trend">Rack Optical Amplifier</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="card card-dashboard">
+            <div class="card-body">
+                <div class="stat-top">
+                    <div class="stat-icon bg-green"><i class="bi bi-building-fill"></i></div>
+                </div>
+                <div class="stat-label">Total ODC</div>
+                <div class="stat-value">{{ total_odc }}</div>
+                <div class="stat-trend">Optical Distribution Cabinet</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="panel-block mt-4">
+    <div class="panel-block-title">Grafik Dashboard</div>
+    <div class="panel-block-sub">Ringkasan jumlah data pada tiap kategori jaringan.</div>
+
+    <div class="row g-3 row-cols-2 row-cols-sm-3 row-cols-lg-5">
+
+        {% set donut_sections = [
+            ("sto", "#2f5bff", total_sto, "STO"),
+            ("gpon", "#f0b85c", total_gpon, "GPON"),
+            ("ea", "#7c3aed", total_ea, "EA"),
+            ("oa", "#16a34a", total_oa, "OA"),
+            ("odc", "#2f5bff", total_odc, "ODC"),
+        ] %}
+
+        {% for key, color, value, label in donut_sections %}
+        <div class="col">
+            <div class="donut-card donut-card-sm">
+                <div class="donut-wrap">
+                    <canvas id="donut-{{ key }}"
+                            data-value="{{ value }}"
+                            data-color="{{ color }}"></canvas>
+                    <div class="donut-center">
+                        <div class="donut-value">{{ value }}</div>
+                        <div class="donut-label">{{ label }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+    </div>
+</div>
+
+<div class="panel-block mt-4">
+    <div class="panel-block-title">Sebaran Data per Area</div>
+    <div class="panel-block-sub">Menggambarkan jumlah record koneksi yang tersimpan dalam setiap area.</div>
+
+    {% if area_chart %}
+        <div style="position: relative; height: 320px;">
+            <canvas id="chart-area"></canvas>
+        </div>
+    {% else %}
+        <p class="text-muted mb-0">Belum ada data area untuk ditampilkan.</p>
+    {% endif %}
+</div>
+
+<div class="panel-block mt-4">
+    <div class="panel-block-title">Akses Cepat</div>
+    <div class="panel-block-sub">Lompat langsung ke modul jaringan yang ingin dikelola.</div>
+
+    <div class="row g-3">
+
+        <div class="col-md-6 col-lg-3">
+            <a class="quicklink" href="{{ url_for('gpon.gpon_page', sto='TSM', olt='default') }}">
+                <div class="stat-icon bg-blue"><i class="bi bi-hdd-network-fill"></i></div>
+                <div>
+                    <strong>GPON</strong>
+                    <span>Lihat slot &amp; port OLT</span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <a class="quicklink" href="{{ url_for('ea.ea_page', rack='FTM-TSM-EA-01', panel=1) }}">
+                <div class="stat-icon bg-amber"><i class="bi bi-lightning-charge-fill"></i></div>
+                <div>
+                    <strong>EA</strong>
+                    <span>Panel &amp; port rack EA</span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <a class="quicklink" href="{{ url_for('oa.oa_page', rack='FTM-TSM-OA-01', panel=1) }}">
+                <div class="stat-icon bg-violet"><i class="bi bi-diagram-3-fill"></i></div>
+                <div>
+                    <strong>OA</strong>
+                    <span>Panel &amp; port rack OA</span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <a class="quicklink" href="{{ url_for('odc.odc_page', rack='ODC-TSM-FDA', panel=1) }}">
+                <div class="stat-icon bg-green"><i class="bi bi-building-fill"></i></div>
+                <div>
+                    <strong>ODC</strong>
+                    <span>Panel &amp; port ODC</span>
+                </div>
+            </a>
+        </div>
+
+        {% if session.get('role') in ['admin', 'operator'] %}
+        <div class="col-md-6 col-lg-6">
+            <a class="quicklink" href="{{ url_for('action.wizard_start') }}">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#64748b,#334155);">
+                    <i class="bi bi-plus-circle-fill"></i>
+                </div>
+                <div>
+                    <strong>Tambah Koneksi</strong>
+                    <span>Buat data koneksi baru</span>
+                </div>
+            </a>
+        </div>
+        {% endif %}
+
+        {% if session.get('role') == 'admin' %}
+        <div class="col-md-6 col-lg-6">
+            <a class="quicklink" href="{{ url_for('sto.sto_list') }}">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#d11317,#8f0d10);">
+                    <i class="bi bi-signpost-split-fill"></i>
+                </div>
+                <div>
+                    <strong>Kelola STO &amp; Area</strong>
+                    <span>Tambah, ubah, atau hapus data STO</span>
+                </div>
+            </a>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<div class="panel-block">
+    <div class="panel-block-title">Total Koneksi Tercatat</div>
+    <div class="panel-block-sub">Jumlah keseluruhan jalur koneksi yang tersimpan di database.</div>
+    <div class="stat-value">{{ total_connections }}</div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    // =========================================
+    // Donat STO / GPON / EA / OA / ODC
+    // (langsung tampil saat halaman dimuat, tidak perlu diklik)
+    // =========================================
+
+    const donutCanvases = document.querySelectorAll('.donut-wrap canvas');
+    const donutValues = Array.from(donutCanvases).map(function (el) {
+        return Number(el.dataset.value) || 0;
+    });
+    const maxDonutValue = Math.max(1, ...donutValues);
+
+    donutCanvases.forEach(function (canvas) {
+        const value = Number(canvas.dataset.value) || 0;
+        const color = canvas.dataset.color || "#2f5bff";
+
+        // Skala akar (sqrt) supaya nilai kecil tetap terlihat sebagai
+        // lengkungan yang wajar, bukan garis tipis nyaris tak terlihat.
+        let filled = Math.sqrt(value) / Math.sqrt(maxDonutValue);
+        filled = Math.max(0.06, Math.min(1, filled || 0));
+
+        new Chart(canvas.getContext("2d"), {
+            type: "doughnut",
+            data: {
+                datasets: [{
+                    data: [filled, 1 - filled],
+                    backgroundColor: [color, "#eef0f4"],
+                    borderWidth: 0,
+                    borderRadius: 8,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                cutout: "74%",
+                rotation: -90,
+                circumference: 360,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { enabled: false },
+                },
+            },
+        });
+    });
+
+    // =========================================
+    // Diagram batang: sebaran data per area
+    // =========================================
+
+    const areaChartData = {{ area_chart|tojson }};
+    const areaCanvas = document.getElementById("chart-area");
+    const areaColors = ["#2f5bff", "#f0b85c", "#7c3aed", "#16a34a", "#06b6d4", "#d11317"];
+
+    if (areaCanvas && areaChartData) {
+        const labels = Object.keys(areaChartData);
+        const values = Object.values(areaChartData);
+
+        new Chart(areaCanvas.getContext("2d"), {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Jumlah Koneksi",
+                    data: values,
+                    backgroundColor: labels.map(function (_, i) {
+                        return areaColors[i % areaColors.length];
+                    }),
+                    borderRadius: 6,
+                    maxBarThickness: 60,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0 } },
+                },
+            },
+        });
+    }
+</script>
+{% endblock %}

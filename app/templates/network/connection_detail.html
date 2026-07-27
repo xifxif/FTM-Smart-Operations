@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block page_title %}Detail Koneksi{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <span class="section-eyebrow"><i class="bi bi-diagram-3"></i> Trace Jalur</span>
+        <h2>Detail Koneksi #{{ connection.id }}</h2>
+    </div>
+
+    {% if session.get('role') == 'admin' %}
+    <form method="POST"
+          action="{{ url_for('connection.connection_delete', id=connection.id) }}"
+          onsubmit="return confirm('Hapus koneksi ini? Port akan kembali kosong.');">
+        <input type="hidden" name="nav_back" value="{{ back or '' }}">
+        <input type="hidden" name="nav_sto" value="{{ sto or connection.sto or '' }}">
+        <input type="hidden" name="nav_olt" value="{{ olt or connection.olt or '' }}">
+        <input type="hidden" name="nav_region" value="{{ region or '' }}">
+        <input type="hidden" name="nav_mode" value="{{ gpon_mode or 'view' }}">
+        <input type="hidden" name="nav_rack" value="{{ rack or '' }}">
+        <input type="hidden" name="nav_panel" value="{{ panel or '' }}">
+        <input type="hidden" name="nav_area" value="{{ area or '' }}">
+        <button type="submit" class="btn btn-danger-soft">
+            <i class="bi bi-trash3"></i> Hapus
+        </button>
+    </form>
+    {% endif %}
+</div>
+
+<div class="card">
+<div class="card-body p-0">
+<table class="table table-bordered mb-0">
+
+<tr>
+    <th style="width:180px;">STO</th>
+    <td>{{ connection.sto or '-' }} <span class="text-muted">(Area {{ connection.area or '-' }})</span></td>
+</tr>
+
+<tr>
+    <th>OLT</th>
+    <td>
+        {{ connection.olt or '-' }}
+        |
+        Slot {{ connection.olt_slot if connection.olt_slot is not none else '-' }}
+        |
+        Port {{ connection.olt_port if connection.olt_port is not none else '-' }}
+
+        {% if session.get('role') in ['admin', 'operator'] %}
+        <br><br>
+        <a href="{{ url_for('action.edit_gpon', id=connection.id, back=back, sto=sto, olt=olt, region=region, gpon_mode=gpon_mode, rack=rack, panel=panel, area=area) }}"
+           class="btn btn-outline-warning btn-sm">
+            <i class="bi bi-hdd-network"></i> Edit GPON
+        </a>
+        {% endif %}
+    </td>
+</tr>
+
+<tr>
+    <th>EA</th>
+    <td>
+        {{ connection.ea_rack or '-' }}
+        |
+        {{ connection.ea_panel or '-' }}
+        |
+        Slot {{ connection.ea_slot if connection.ea_slot is not none else '-' }}
+        |
+        Port {{ connection.ea_port if connection.ea_port is not none else '-' }}
+
+        {% if session.get('role') in ['admin', 'operator'] %}
+        <br><br>
+        <a href="{{ url_for('action.edit_ea', id=connection.id, back=back, sto=sto, olt=olt, region=region, gpon_mode=gpon_mode, rack=rack, panel=panel, area=area) }}"
+           class="btn btn-outline-warning btn-sm">
+            <i class="bi bi-diagram-3"></i> Edit EA
+        </a>
+        {% endif %}
+    </td>
+</tr>
+
+<tr>
+    <th>OA</th>
+    <td>
+        {{ connection.oa_rack or '-' }}
+        |
+        {{ connection.oa_panel or '-' }}
+        |
+        Slot {{ connection.oa_slot if connection.oa_slot is not none else '-' }}
+        |
+        Port {{ connection.oa_port if connection.oa_port is not none else '-' }}
+
+        {% if session.get('role') in ['admin', 'operator'] %}
+        <br><br>
+        <a href="{{ url_for('action.edit_oa', id=connection.id, back=back, sto=sto, olt=olt, region=region, gpon_mode=gpon_mode, rack=rack, panel=panel, area=area) }}"
+           class="btn btn-outline-warning btn-sm">
+            <i class="bi bi-diagram-2"></i> Edit OA
+        </a>
+        {% endif %}
+    </td>
+</tr>
+
+<tr>
+    <th>FEEDER</th>
+    <td>
+        Nama: {{ connection.feeder_name or '-' }}
+        |
+        Kapasitas: {{ connection.feeder_kap if connection.feeder_kap is not none else '-' }}
+        |
+        Core: {{ connection.feeder_core if connection.feeder_core is not none else '-' }}
+        <br>
+        OTDR Jarak: {{ connection.feeder_otdr_jarak if connection.feeder_otdr_jarak is not none else '-' }} km
+        |
+        Redaman: {{ connection.feeder_otdr_redaman if connection.feeder_otdr_redaman is not none else '-' }} dB
+        <br>
+        Status Core:
+        {% set status = connection.feeder_core_status %}
+        {% if status == 'Isi Terpakai' %}
+            <span class="status-badge status-isi-terpakai"><span class="status-dot"></span>Isi Terpakai</span>
+        {% elif status == 'Kosong Baik' %}
+            <span class="status-badge status-kosong-baik"><span class="status-dot"></span>Kosong Baik</span>
+        {% elif status == 'Kosong Rusak' %}
+            <span class="status-badge status-kosong-rusak"><span class="status-dot"></span>Kosong Rusak</span>
+        {% else %}
+            <span class="status-badge status-kosong"><span class="status-dot"></span>-</span>
+        {% endif %}
+        <br>
+        Nama Feeder (ODC): {{ connection.feeder_name_odc or '-' }}
+        <br>
+        Keterangan: {{ connection.keterangan or '-' }}
+
+        {% if session.get('role') in ['admin', 'operator'] %}
+        <br><br>
+        <a href="{{ url_for('connection.connection_edit', id=connection.id, back=back, sto=sto, olt=olt, region=region, mode=gpon_mode, rack=rack, panel=panel, area=area) }}"
+           class="btn btn-outline-warning btn-sm">
+            <i class="bi bi-bezier2"></i> Edit Feeder &amp; Keterangan
+        </a>
+        {% endif %}
+    </td>
+</tr>
+
+<tr>
+    <th>ODC</th>
+    <td>
+        {{ connection.odc_name or '-' }}
+        |
+        {{ connection.odc_panel or '-' }}
+        |
+        Port {{ connection.odc_port if connection.odc_port is not none else '-' }}
+        |
+        Feeder Core: {{ connection.odc_feeder_core if connection.odc_feeder_core is not none else '-' }}
+
+        {% if session.get('role') in ['admin', 'operator'] %}
+        <br><br>
+        <a href="{{ url_for('action.edit_odc', id=connection.id, back=back, sto=sto, olt=olt, region=region, gpon_mode=gpon_mode, rack=rack, panel=panel, area=area) }}"
+           class="btn btn-outline-warning btn-sm">
+            <i class="bi bi-pencil-square"></i> Edit ODC
+        </a>
+        {% endif %}
+    </td>
+</tr>
+
+<tr>
+    <th>Riwayat</th>
+    <td>
+        Dibuat: {{ connection.created_at.strftime('%d-%m-%Y %H:%M') if connection.created_at else '-' }}
+        |
+        Diubah Terakhir: {{ connection.updated_at.strftime('%d-%m-%Y %H:%M') if connection.updated_at else '-' }}
+    </td>
+</tr>
+
+</table>
+</div>
+</div>
+
+<div class="d-flex justify-content-end mt-3">
+    {% if back == 'gpon' and (sto or connection.sto) and (olt or connection.olt) %}
+    <a href="{{ url_for('gpon.gpon_page', sto=sto or connection.sto, olt=olt or connection.olt, region=region, mode=gpon_mode or 'view') }}"
+       class="btn btn-success selesai-btn"> Selesai
+    </a>
+    {% elif back in ('ea', 'oa', 'odc') and rack %}
+    <a href="{{ url_for(back ~ '.' ~ back ~ '_page', rack=rack, panel=panel, area=area) }}"
+       class="btn btn-success selesai-btn"> Selesai
+    </a>
+    {% else %}
+    <a href="{{ url_for('main.dashboard') }}" class="btn btn-success selesai-btn">
+        Selesai
+    </a>
+    {% endif %}
+</div>
+
+{% endblock %}

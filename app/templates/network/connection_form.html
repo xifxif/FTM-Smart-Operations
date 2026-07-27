@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ 'Tambah Koneksi' if mode == 'create' else 'Ubah Koneksi' }}{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <span class="section-eyebrow">
+            <i class="bi {% if mode == 'create' %}bi-plus-circle{% else %}bi-pencil-square{% endif %}"></i>
+            {{ 'Isi Port Kosong' if mode == 'create' else 'Edit Data' }}
+        </span>
+        <h2>{{ 'Tambah Koneksi Baru' if mode == 'create' else 'Ubah Koneksi #' ~ connection.id }}</h2>
+        <p class="page-subtitle">
+            {% if mode == 'create' %}
+                Lengkapi jalur dari OLT sampai ODC untuk koneksi ini.
+            {% else %}
+                Ubah data Feeder &amp; Keterangan.
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+<form method="POST">
+    <input type="hidden" name="nav_back" value="{{ back or '' }}">
+    <input type="hidden" name="nav_sto" value="{{ sto or connection.sto or '' }}">
+    <input type="hidden" name="nav_olt" value="{{ olt or connection.olt or '' }}">
+    <input type="hidden" name="nav_region" value="{{ region or '' }}">
+    <input type="hidden" name="nav_mode" value="{{ gpon_mode or 'view' }}">
+    <input type="hidden" name="nav_rack" value="{{ rack or '' }}">
+    <input type="hidden" name="nav_panel" value="{{ panel or '' }}">
+    <input type="hidden" name="nav_area" value="{{ area or '' }}">
+
+    {% if mode == 'create' %}
+    <div class="form-section">
+        <div class="form-section-title"><i class="bi bi-signpost-split"></i> Informasi Umum</div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">STO</label>
+                <input type="text" name="sto" class="form-control" value="{{ connection.sto or '' }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="form-section-title"><i class="bi bi-hdd-network-fill"></i> OLT / GPON</div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Nama OLT</label>
+                <input type="text" name="olt" class="form-control" value="{{ connection.olt or '' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Slot</label>
+                <input type="number" name="olt_slot" class="form-control" value="{{ connection.olt_slot if connection.olt_slot is not none else '' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Port</label>
+                <input type="number" name="olt_port" class="form-control" value="{{ connection.olt_port if connection.olt_port is not none else '' }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="form-section-title"><i class="bi bi-lightning-charge-fill"></i> EA</div>
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Rack EA</label>
+                <input type="text" name="ea_rack" class="form-control" value="{{ connection.ea_rack or '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Panel</label>
+                <input type="text" name="ea_panel" class="form-control" value="{{ connection.ea_panel or '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Slot</label>
+                <input type="number" name="ea_slot" class="form-control" value="{{ connection.ea_slot if connection.ea_slot is not none else '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Port</label>
+                <input type="number" name="ea_port" class="form-control" value="{{ connection.ea_port if connection.ea_port is not none else '' }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="form-section-title"><i class="bi bi-diagram-3-fill"></i> OA</div>
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Rack OA</label>
+                <input type="text" name="oa_rack" class="form-control" value="{{ connection.oa_rack or '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Panel</label>
+                <input type="text" name="oa_panel" class="form-control" value="{{ connection.oa_panel or '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Slot</label>
+                <input type="number" name="oa_slot" class="form-control" value="{{ connection.oa_slot if connection.oa_slot is not none else '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Port</label>
+                <input type="number" name="oa_port" class="form-control" value="{{ connection.oa_port if connection.oa_port is not none else '' }}">
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="form-section">
+        <div class="form-section-title"><i class="bi bi-bezier2"></i> Feeder</div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Nama Feeder</label>
+                <input type="text" name="feeder_name" class="form-control" value="{{ connection.feeder_name or '' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Kapasitas</label>
+                <input type="number" name="feeder_kap" class="form-control" value="{{ connection.feeder_kap if connection.feeder_kap is not none else '' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Core</label>
+                <input type="number" name="feeder_core" class="form-control" value="{{ connection.feeder_core if connection.feeder_core is not none else '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">OTDR Jarak (km)</label>
+                <input type="number" step="0.01" name="feeder_otdr_jarak" class="form-control" value="{{ connection.feeder_otdr_jarak if connection.feeder_otdr_jarak is not none else '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">OTDR Redaman (dB)</label>
+                <input type="number" step="0.01" name="feeder_otdr_redaman" class="form-control" value="{{ connection.feeder_otdr_redaman if connection.feeder_otdr_redaman is not none else '' }}">
+            </div>
+            <div class="col-md-3">
+    <label class="form-label">Status Core</label>
+                <div class="status-select-wrap">
+                    <span id="statusCoreIndicator" class="status-select-indicator
+                        {% if connection.feeder_core_status == 'Isi Terpakai' %}status-isi-terpakai
+                        {% elif connection.feeder_core_status == 'Kosong Baik' %}status-kosong-baik
+                        {% elif connection.feeder_core_status == 'Kosong Rusak' %}status-kosong-rusak{% endif %}">
+                    </span>
+                    <select name="feeder_core_status" id="feederCoreStatus" class="form-select"
+                            onchange="document.getElementById('statusCoreIndicator').className =
+                                'status-select-indicator' + (this.value ? ' status-' + this.value.toLowerCase().replace(' ', '-') : '');">
+                        <option value="">-- Pilih Status --</option>
+                        <option value="Isi Terpakai"
+                            {% if connection.feeder_core_status == 'Isi Terpakai' %}selected{% endif %}>
+                            Isi Terpakai
+                        </option>
+                        <option value="Kosong Baik"
+                            {% if connection.feeder_core_status == 'Kosong Baik' %}selected{% endif %}>
+                            Kosong Baik
+                        </option>
+                        <option value="Kosong Rusak"
+                            {% if connection.feeder_core_status == 'Kosong Rusak' %}selected{% endif %}>
+                            Kosong Rusak
+                        </option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Nama Feeder (ODC)</label>
+                <input type="text" name="feeder_name_odc" class="form-control" value="{{ connection.feeder_name_odc or '' }}">
+            </div>
+        </div>
+    </div>
+
+    {% if mode == 'create' %}
+    <div class="form-section">
+        <div class="form-section-title"><i class="bi bi-building-fill"></i> ODC</div>
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Nama ODC</label>
+                <input type="text" name="odc_name" class="form-control" value="{{ connection.odc_name or '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Panel</label>
+                <input type="text" name="odc_panel" class="form-control" value="{{ connection.odc_panel or '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Port</label>
+                <input type="number" name="odc_port" class="form-control" value="{{ connection.odc_port if connection.odc_port is not none else '' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Feeder Core (ODC)</label>
+                <input type="number" name="odc_feeder_core" class="form-control" value="{{ connection.odc_feeder_core if connection.odc_feeder_core is not none else '' }}">
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="form-section">
+        <div class="form-section-title"><i class="bi bi-card-text"></i> Keterangan</div>
+        <textarea name="keterangan" class="form-control" rows="3">{{ connection.keterangan or '' }}</textarea>
+    </div>
+
+    <div class="form-actions">
+        {% if back == 'gpon' and (sto or connection.sto) and (olt or connection.olt) %}
+            <a href="{{ url_for('gpon.gpon_page', sto=sto or connection.sto, olt=olt or connection.olt, region=region, mode=gpon_mode or 'view') }}" class="btn btn-ghost">Batal</a>
+        {% elif back in ('ea', 'oa', 'odc') and rack %}
+            <a href="{{ url_for(back ~ '.' ~ back ~ '_page', rack=rack, panel=panel, area=area) }}" class="btn btn-ghost">Batal</a>
+        {% elif mode == 'edit' %}
+            <a href="{{ url_for('connection.connection_detail', id=connection.id) }}" class="btn btn-ghost">Batal</a>
+        {% else %}
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-ghost">Batal</a>
+        {% endif %}
+        <button type="submit" class="btn btn-brand">
+            {{ 'Simpan Koneksi' if mode == 'create' else 'Simpan' }}
+        </button>
+    </div>
+
+</form>
+
+{% endblock %}

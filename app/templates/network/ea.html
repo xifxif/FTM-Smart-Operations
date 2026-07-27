@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block page_title %}EA{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2>EA &mdash; {{ rack_name }}</h2>
+        <p class="page-subtitle">Status port pada panel rack EA terpilih.</p>
+    </div>
+
+    {% if mode == 'edit_ea' %}
+    <a href="{{ url_for('action.cancel_edit_port') }}" class="btn btn-ghost">
+        <i class="bi bi-x-circle"></i> Batal
+    </a>
+    {% elif mode == 'add' %}
+    <a href="{{ url_for('action.wizard_cancel') }}" class="btn btn-ghost">
+        <i class="bi bi-x-circle"></i> Batal
+    </a>
+    {% endif %}
+</div>
+
+{% if mode == 'edit_ea' %}
+<div class="alert alert-warning">
+    <strong>Mode Edit:</strong> Silahkan pilih port yang masih kosong.
+</div>
+{% elif mode == 'add' %}
+<div class="alert alert-info">
+    <strong>Tambah Koneksi Baru:</strong> Silahkan pilih port yang masih kosong.
+    {% if session.add_wizard and session.add_wizard.done %}
+        <div class="mt-1">
+            Sudah dipilih:
+            {% for s in session.add_wizard.done %}
+                <span class="badge bg-success me-1">{{ {'gpon':'OLT/GPON','ea':'EA','oa':'OA','odc':'ODC'}[s] }}</span>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <label class="form-label"><strong>Area</strong></label>
+        <select class="form-select" onchange="changeArea(this.value)" {% if mode in ('add', 'edit_ea') %}disabled{% endif %}>
+            {% for a in area_options %}
+                <option value="{{ a }}" {% if area == a %}selected{% endif %}>{{ a }}</option>
+            {% endfor %}
+        </select>
+        {% if mode in ('add', 'edit_ea') %}
+        {% endif %}
+    </div>
+
+    <div class="col-md-5">
+        <label class="form-label"><strong>Rack</strong></label>
+        <select class="form-select" onchange="changeRack(this.value)" {% if not ea_racks %}disabled{% endif %}>
+            {% for r in ea_racks %}
+                {% set parts = r.split('-') %}
+                {% set label = (parts[1] ~ '-' ~ parts[-1]) if parts|length >= 4 else r %}
+                <option value="{{ r }}" {% if r == rack_name %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label"><strong>Panel</strong></label>
+        <select class="form-select" onchange="changePanel(this.value)" {% if not ea_racks %}disabled{% endif %}>
+            {% for p in range(1, 8) %}
+                <option value="{{ p }}" {% if p == panel %}selected{% endif %}>Panel {{ p }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<div class="panel-container">
+
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <h4 class="mb-0">{{ rack_name if ea_racks else '-' }} &mdash; Panel {{ panel }}</h4>
+        <div class="panel-legend">
+            <span><span class="dot isi-terpakai"></span>Isi Terpakai</span>
+            <span><span class="dot kosong-baik"></span>Kosong Baik</span>
+            <span><span class="dot kosong-rusak"></span>Kosong Rusak</span>
+            <span><span class="dot kosong"></span>Belum Ada Data</span>
+        </div>
+    </div>
+
+    {% if not ea_racks %}
+
+        <p class="text-muted mb-0">Belum ada data rack EA untuk filter ini.</p>
+
+    {% else %}
+
+    <div class="table-responsive-wrap" style="overflow-x:auto;">
+    <table class="table table-bordered text-center align-middle panel-table mb-0">
+        <thead>
+            <tr>
+                <th>PORT</th>
+                {% for slot in range(1,25) %}
+                    <th>{{ slot }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for port in range(1,7) %}
+            <tr>
+                <th>{{ port }}</th>
+                {% for slot in range(1,25) %}
+                <td>
+                    {% set p = used_ports.get((slot, port)) %}
+                    {% if p and p.status != 'kosong-baik' %}
+                        <a href="{{ url_for('connection.connection_detail', id=p.id,
+                                back='ea', rack=rack_name, panel=panel, area=area) }}"
+                           title="Slot {{ slot }} Port {{ port }} — {{ p.label }}">
+                            <div class="port {{ p.status }}"></div>
+                        </a>
+                    {% elif mode == 'edit_ea' %}
+                        <a class="port-link"
+                           href="{{ url_for('action.save_edit_ea', rack=rack_name, panel='PANEL-' ~ panel, slot=slot, port=port, area=area, absorb_id=p.id if p else None) }}"
+                           title="Slot {{ slot }} Port {{ port }} — {{ p.label ~ ', ' if p }}klik untuk pindahkan koneksi ke sini">
+                            <div class="port {{ p.status if p else 'kosong' }}"></div>
+                        </a>
+                    {% else %}
+                        <a class="port-link"
+                           href="{{ url_for('action.wizard_pick_ea', rack=rack_name, panel='PANEL-' ~ panel, slot=slot, port=port, area=area, absorb_id=p.id if p else None) }}"
+                           title="Slot {{ slot }} Port {{ port }} — {{ (p.label ~ ', klik untuk pakai port ini') if p else 'klik untuk pilih EA di sini' }}">
+                            <div class="port {{ p.status if p else 'kosong' }}"></div>
+                        </a>
+                    {% endif %}
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+
+const currentRack = {{ rack_name|tojson }};
+const currentArea = {{ area|tojson }};
+const currentMode = {{ mode|tojson }};
+
+function changeArea(area){
+
+    window.location =
+        "/ea/default/1?mode=" + currentMode + (area ? "&area=" + area : "");
+}
+
+function changeRack(rack){
+
+    let url = "/ea/" + encodeURIComponent(rack) + "/{{ panel }}?mode=" + currentMode;
+
+    if (currentArea) url += "&area=" + currentArea;
+
+    window.location = url;
+}
+
+function changePanel(panel){
+
+    let url = "/ea/" + encodeURIComponent(currentRack) + "/" + panel + "?mode=" + currentMode;
+
+    if (currentArea) url += "&area=" + currentArea;
+
+    window.location = url;
+}
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,516 @@
+{% extends "base.html" %}
+
+{% block page_title %}Cari Port Kosong{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-search"></i> Trace Jalur</h2>
+        <p class="page-subtitle">Cari status port berdasarkan EA, OA, GPON, atau ODC.</p>
+    </div>
+</div>
+
+<div class="panel-block">
+<form method="GET" class="row g-2 align-items-center mb-0">
+
+<div class="col-md-7">
+<input
+type="text"
+class="form-control"
+name="keyword"
+placeholder="Contoh : EA02, OA03, GPON06, ODC-TSM-FEP"
+value="{{ keyword }}">
+</div>
+
+<div class="col-md-2">
+<select class="form-select" name="mode">
+<option value="all" {% if mode=="all" %}selected{% endif %}>Semua Data</option>
+<option value="used" {% if mode=="used" %}selected{% endif %}>Data Terpakai</option>
+<option value="empty" {% if mode=="empty" %}selected{% endif %}>Data Kosong</option>
+</select>
+</div>
+
+<div class="col-md-3">
+<button class="btn btn-primary w-100"><i class="bi bi-search"></i> Cari</button>
+</div>
+
+</form>
+</div>
+
+{% if keyword %}
+<div class="alert alert-info">
+<b>Pencarian :</b> {{ keyword }}
+</div>
+{% endif %}
+
+{% if display_data %}
+
+<div class="table-responsive">
+
+<table class="table table-bordered table-hover align-middle">
+
+<thead class="table-dark">
+
+{% if device=="EA" %}
+
+<tr>
+
+<th>EA Panel</th>
+<th>EA Slot</th>
+<th>EA Port</th>
+
+<th>Status</th>
+
+<th>GPON</th>
+<th>GPON Slot</th>
+<th>GPON Port</th>
+
+<th>OA Rack</th>
+<th>OA Panel</th>
+<th>OA Slot</th>
+<th>OA Port</th>
+
+<th>ODC</th>
+<th>Feeder</th>
+<th>Core</th>
+<th>ODC Panel</th>
+<th>ODC Port</th>
+
+<th>Detail</th>
+
+</tr>
+
+{% elif device=="OA" %}
+
+<tr>
+
+<th>OA Panel</th>
+<th>OA Slot</th>
+<th>OA Port</th>
+
+<th>Status</th>
+
+<th>GPON</th>
+<th>GPON Slot</th>
+<th>GPON Port</th>
+
+<th>EA Rack</th>
+<th>EA Panel</th>
+<th>EA Slot</th>
+<th>EA Port</th>
+
+<th>ODC</th>
+<th>Feeder</th>
+<th>Core</th>
+<th>ODC Panel</th>
+<th>ODC Port</th>
+
+<th>Detail</th>
+
+</tr>
+
+{% elif device=="GPON" %}
+
+<tr>
+
+<th>GPON Slot</th>
+<th>GPON Port</th>
+
+<th>Status</th>
+
+<th>EA Rack</th>
+<th>EA Panel</th>
+<th>EA Slot</th>
+<th>EA Port</th>
+
+<th>OA Rack</th>
+<th>OA Panel</th>
+<th>OA Slot</th>
+<th>OA Port</th>
+
+<th>ODC</th>
+<th>Feeder</th>
+<th>Core</th>
+<th>ODC Panel</th>
+<th>ODC Port</th>
+
+<th>Detail</th>
+
+</tr>
+
+{% elif device=="ODC" %}
+
+<tr>
+
+<th>ODC Panel</th>
+<th>ODC Port</th>
+
+<th>Status</th>
+
+<th>GPON</th>
+<th>GPON Slot</th>
+<th>GPON Port</th>
+
+<th>EA Rack</th>
+<th>EA Panel</th>
+<th>EA Slot</th>
+<th>EA Port</th>
+
+<th>OA Rack</th>
+<th>OA Panel</th>
+<th>OA Slot</th>
+<th>OA Port</th>
+
+<th>ODC</th>
+<th>Feeder</th>
+<th>Core</th>
+
+<th>Detail</th>
+
+</tr>
+
+{% endif %}
+
+</thead>
+
+<tbody>
+    {% for item in display_data %}
+
+{% if device=="EA" %}
+
+<tr>
+
+<!-- EA -->
+<td>{{ item.panel }}</td>
+<td>{{ item.slot }}</td>
+<td>{{ item.port }}</td>
+
+<!-- STATUS -->
+<td>
+
+{% if item.status=="Terpakai" %}
+
+<span class="badge bg-success">
+
+<i class="bi bi-check-circle-fill"></i> Terpakai
+
+</span>
+
+{% else %}
+
+<span class="badge bg-secondary">
+
+<i class="bi bi-circle"></i> Kosong
+
+</span>
+
+{% endif %}
+
+</td>
+
+<!-- GPON -->
+
+<td>{{ item.trace.gpon if item.trace else "-" }}</td>
+<td>{{ item.trace.gpon_slot if item.trace else "-" }}</td>
+<td>{{ item.trace.gpon_port if item.trace else "-" }}</td>
+
+<!-- OA -->
+
+<td>{{ item.trace.oa_rack if item.trace else "-" }}</td>
+<td>{{ item.trace.oa_panel if item.trace else "-" }}</td>
+<td>{{ item.trace.oa_slot if item.trace else "-" }}</td>
+<td>{{ item.trace.oa_port if item.trace else "-" }}</td>
+
+<!-- ODC -->
+
+<td>{{ item.trace.odc if item.trace else "-" }}</td>
+<td>{{ item.trace.feeder if item.trace else "-" }}</td>
+<td>{{ item.trace.core if item.trace else "-" }}</td>
+<td>{{ item.trace.odc_panel if item.trace else "-" }}</td>
+<td>{{ item.trace.odc_port if item.trace else "-" }}</td>
+
+<!-- DETAIL -->
+
+<td>
+
+{% if item.trace %}
+
+<a
+class="btn btn-sm btn-outline-primary"
+href="{{ url_for('connection.connection_detail',
+id=item.trace.connection_id) }}">
+
+<i class="bi bi-eye-fill"></i>
+
+</a>
+
+{% else %}
+
+-
+
+{% endif %}
+
+</td>
+
+</tr>
+
+{% elif device=="OA" %}
+<tr>
+
+<!-- OA -->
+<td>{{ item.panel }}</td>
+<td>{{ item.slot }}</td>
+<td>{{ item.port }}</td>
+
+<!-- STATUS -->
+<td>
+
+{% if item.status=="Terpakai" %}
+
+<span class="badge bg-success">
+
+<i class="bi bi-check-circle-fill"></i> Terpakai
+
+</span>
+
+{% else %}
+
+<span class="badge bg-secondary">
+
+<i class="bi bi-circle"></i> Kosong
+
+</span>
+
+{% endif %}
+
+</td>
+
+<!-- GPON -->
+
+<td>{{ item.trace.gpon if item.trace else "-" }}</td>
+<td>{{ item.trace.gpon_slot if item.trace else "-" }}</td>
+<td>{{ item.trace.gpon_port if item.trace else "-" }}</td>
+
+<!-- EA -->
+
+<td>{{ item.trace.ea_rack if item.trace else "-" }}</td>
+<td>{{ item.trace.ea_panel if item.trace else "-" }}</td>
+<td>{{ item.trace.ea_slot if item.trace else "-" }}</td>
+<td>{{ item.trace.ea_port if item.trace else "-" }}</td>
+
+<!-- ODC -->
+
+<td>{{ item.trace.odc if item.trace else "-" }}</td>
+<td>{{ item.trace.feeder if item.trace else "-" }}</td>
+<td>{{ item.trace.core if item.trace else "-" }}</td>
+<td>{{ item.trace.odc_panel if item.trace else "-" }}</td>
+<td>{{ item.trace.odc_port if item.trace else "-" }}</td>
+
+<!-- DETAIL -->
+
+<td>
+
+{% if item.trace %}
+
+<a
+class="btn btn-sm btn-outline-primary"
+href="{{ url_for('connection.connection_detail',
+id=item.trace.connection_id) }}">
+
+<i class="bi bi-eye-fill"></i>
+
+</a>
+
+{% else %}
+
+-
+
+{% endif %}
+
+</td>
+
+</tr>
+
+{% elif device=="GPON" %}
+
+<tr>
+
+<!-- GPON -->
+
+<td>{{ item.slot }}</td>
+<td>{{ item.port }}</td>
+
+<!-- STATUS -->
+
+<td>
+
+{% if item.status=="Terpakai" %}
+
+<span class="badge bg-success">
+
+<i class="bi bi-check-circle-fill"></i> Terpakai
+
+</span>
+
+{% else %}
+
+<span class="badge bg-secondary">
+
+<i class="bi bi-circle"></i> Kosong
+
+</span>
+
+{% endif %}
+
+</td>
+
+<!-- EA -->
+
+<td>{{ item.trace.ea_rack if item.trace else "-" }}</td>
+<td>{{ item.trace.ea_panel if item.trace else "-" }}</td>
+<td>{{ item.trace.ea_slot if item.trace else "-" }}</td>
+<td>{{ item.trace.ea_port if item.trace else "-" }}</td>
+
+<!-- OA -->
+
+<td>{{ item.trace.oa_rack if item.trace else "-" }}</td>
+<td>{{ item.trace.oa_panel if item.trace else "-" }}</td>
+<td>{{ item.trace.oa_slot if item.trace else "-" }}</td>
+<td>{{ item.trace.oa_port if item.trace else "-" }}</td>
+
+<!-- ODC -->
+
+<td>{{ item.trace.odc if item.trace else "-" }}</td>
+<td>{{ item.trace.feeder if item.trace else "-" }}</td>
+<td>{{ item.trace.core if item.trace else "-" }}</td>
+<td>{{ item.trace.odc_panel if item.trace else "-" }}</td>
+<td>{{ item.trace.odc_port if item.trace else "-" }}</td>
+
+<!-- DETAIL -->
+
+<td>
+
+{% if item.trace %}
+
+<a
+class="btn btn-sm btn-outline-primary"
+href="{{ url_for('connection.connection_detail',
+id=item.trace.connection_id) }}">
+
+<i class="bi bi-eye-fill"></i>
+
+</a>
+
+{% else %}
+
+-
+
+{% endif %}
+
+</td>
+
+</tr>
+
+{% elif device=="ODC" %}
+<tr>
+
+<!-- ODC -->
+<td>{{ item.panel }}</td>
+<td>{{ item.port }}</td>
+
+<!-- STATUS -->
+<td>
+
+{% if item.status=="Terpakai" %}
+
+<span class="badge bg-success">
+
+<i class="bi bi-check-circle-fill"></i> Terpakai
+
+</span>
+
+{% else %}
+
+<span class="badge bg-secondary">
+
+<i class="bi bi-circle"></i> Kosong
+
+</span>
+
+{% endif %}
+
+</td>
+
+<!-- GPON -->
+
+<td>{{ item.trace.gpon if item.trace else "-" }}</td>
+<td>{{ item.trace.gpon_slot if item.trace else "-" }}</td>
+<td>{{ item.trace.gpon_port if item.trace else "-" }}</td>
+
+<!-- EA -->
+
+<td>{{ item.trace.ea_rack if item.trace else "-" }}</td>
+<td>{{ item.trace.ea_panel if item.trace else "-" }}</td>
+<td>{{ item.trace.ea_slot if item.trace else "-" }}</td>
+<td>{{ item.trace.ea_port if item.trace else "-" }}</td>
+
+<!-- OA -->
+
+<td>{{ item.trace.oa_rack if item.trace else "-" }}</td>
+<td>{{ item.trace.oa_panel if item.trace else "-" }}</td>
+<td>{{ item.trace.oa_slot if item.trace else "-" }}</td>
+<td>{{ item.trace.oa_port if item.trace else "-" }}</td>
+
+<!-- ODC INFO -->
+
+<td>{{ item.trace.odc if item.trace else "-" }}</td>
+<td>{{ item.trace.feeder if item.trace else "-" }}</td>
+<td>{{ item.trace.core if item.trace else "-" }}</td>
+
+<!-- DETAIL -->
+
+<td>
+
+{% if item.trace %}
+
+<a
+class="btn btn-sm btn-outline-primary"
+href="{{ url_for('connection.connection_detail',
+id=item.trace.connection_id) }}">
+
+<i class="bi bi-eye-fill"></i>
+
+</a>
+
+{% else %}
+
+-
+
+{% endif %}
+
+</td>
+
+</tr>
+
+{% endif %}
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+</div>
+
+{% elif keyword %}
+
+<div class="alert alert-warning">
+
+Data tidak ditemukan.
+
+</div>
+
+{% endif %}
+
+{% endblock %}

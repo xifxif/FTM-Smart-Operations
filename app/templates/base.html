@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}FTM Smart Operations{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<aside class="sidebar" id="sidebar">
+
+    <div class="sidebar-brand">
+        <img src="{{ url_for('static', filename='img/logo-telkom-akses.png') }}"
+             alt="Telkom Akses" class="brand-logo">
+    </div>
+
+    <div class="sidebar-section-label">Menu Utama</div>
+
+    <nav class="sidebar-nav">
+        <a href="/" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+            <i class="bi bi-grid-1x2-fill"></i> Dashboard
+        </a>
+        <a href="{{ url_for('gpon.gpon_page', sto='TSM', olt='default') }}"
+           class="nav-link {% if request.endpoint == 'gpon.gpon_page' %}active{% endif %}">
+            <i class="bi bi-hdd-network-fill"></i> GPON
+        </a>
+        <a href="{{ url_for('ea.ea_page', rack='FTM-TSM-EA-01', panel=1) }}"
+           class="nav-link {% if request.endpoint == 'ea.ea_page' %}active{% endif %}">
+            <i class="bi bi-lightning-charge-fill"></i> EA
+        </a>
+        <a href="{{ url_for('oa.oa_page', rack='FTM-TSM-OA-01', panel=1) }}"
+           class="nav-link {% if request.endpoint == 'oa.oa_page' %}active{% endif %}">
+            <i class="bi bi-diagram-3-fill"></i> OA
+        </a>
+        <a href="{{ url_for('odc.odc_page', rack='ODC-TSM-FDA', panel=1) }}"
+           class="nav-link {% if request.endpoint == 'odc.odc_page' %}active{% endif %}">
+            <i class="bi bi-building-fill"></i> ODC
+        </a>
+        <a href="{{ url_for('search.search_page') }}"
+           class="nav-link {% if request.endpoint == 'search.search_page' %}active{% endif %}">
+            <i class="bi bi-search"></i> Cari Port Kosong
+        </a>
+
+        {% if session.get('role') in ['admin', 'operator'] %}
+        <div class="sidebar-section-label">Data</div>
+
+        <a href="{{ url_for('action.wizard_start') }}"
+           class="nav-link {% if request.endpoint and request.endpoint.startswith('action.wizard_') %}active{% endif %}">
+            <i class="bi bi-plus-circle-fill"></i> Tambah Koneksi
+        </a>
+        {% endif %}
+        {% if session.get('role') == 'admin' %}
+        <a href="{{ url_for('sto.sto_list') }}"
+           class="nav-link {% if request.endpoint == 'sto.sto_list' %}active{% endif %}">
+            <i class="bi bi-signpost-split-fill"></i> Tambah STO
+        </a>
+        <a href="{{ url_for('import.import_page') }}"
+           class="nav-link {% if request.endpoint == 'import.import_page' %}active{% endif %}">
+            <i class="bi bi-file-earmark-arrow-up-fill"></i> Import Data
+        </a>
+        {% endif %}
+    </nav>
+
+    <div class="sidebar-foot">
+        &copy; {{ '2026' }} FTM Smart Operations
+    </div>
+
+</aside>
+
+<div class="main-wrap">
+
+    <header class="topbar">
+        <div class="topbar-left">
+            <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Buka menu">
+                <i class="bi bi-list"></i>
+            </button>
+            <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+        </div>
+
+        <div class="topbar-right">
+            <div class="topbar-user-menu" id="topbarUserMenu">
+                <button type="button" class="topbar-user" id="topbarUserToggle" aria-haspopup="true" aria-expanded="false">
+                    <div class="avatar">{{ (session.get('nama') or session.get('username') or 'FT')[:2]|upper }}</div>
+                    <div class="who">
+                        <strong>{{ session.get('nama') or session.get('username') or 'Admin FTM' }}</strong>
+                        <span>{{ session.get('role') or 'Operasional Jaringan' }}</span>
+                    </div>
+                    <i class="bi bi-chevron-down topbar-user-caret"></i>
+                </button>
+                <div class="topbar-user-dropdown" id="topbarUserDropdown">
+                    <a href="{{ url_for('auth.logout') }}" class="topbar-user-logout">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'danger' else (category if category in ['success','warning','info'] else 'info') }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}
+        {% endblock %}
+    </main>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const toggleBtn = document.getElementById('sidebarToggle');
+
+    function closeSidebar(){
+        sidebar.classList.remove('open');
+        backdrop.classList.remove('show');
+    }
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+            sidebar.classList.toggle('open');
+            backdrop.classList.toggle('show');
+        });
+    }
+
+    if (backdrop) {
+        backdrop.addEventListener('click', closeSidebar);
+    }
+
+    const userMenu = document.getElementById('topbarUserMenu');
+    const userToggle = document.getElementById('topbarUserToggle');
+
+    if (userMenu && userToggle) {
+        userToggle.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const isOpen = userMenu.classList.toggle('open');
+            userToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!userMenu.contains(e.target)) {
+                userMenu.classList.remove('open');
+                userToggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                userMenu.classList.remove('open');
+                userToggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+</script>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

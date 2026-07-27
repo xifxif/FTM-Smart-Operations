@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block page_title %}Tambah Koneksi &mdash; Review{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div>
+        <span class="section-eyebrow">
+            <i class="bi bi-signpost-2-fill"></i> Langkah Terakhir
+        </span>
+        <h2>Review Koneksi Baru</h2>
+        <p class="page-subtitle">
+            OLT/GPON, EA, OA, dan ODC sudah dipilih lewat kotak/port. Tinggal lengkapi
+            Feeder &amp; Keterangan di bawah, lalu simpan.
+        </p>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body p-0">
+        <table class="table table-bordered mb-0">
+            <tr>
+                <th style="width:260px"><i class="bi bi-hdd-network-fill"></i> OLT / GPON</th>
+                <td>
+                    OLT <strong>{{ wizard.gpon.olt }}</strong>
+                    &middot; Slot {{ wizard.gpon.olt_slot }}
+                    &middot; Port {{ wizard.gpon.olt_port }}
+                </td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-lightning-charge-fill"></i> EA</th>
+                <td>
+                    Rack <strong>{{ wizard.ea.rack }}</strong>
+                    &middot; {{ wizard.ea.panel }}
+                    &middot; Slot {{ wizard.ea.slot }}
+                    &middot; Port {{ wizard.ea.port }}
+                </td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-diagram-3-fill"></i> OA</th>
+                <td>
+                    Rack <strong>{{ wizard.oa.rack }}</strong>
+                    &middot; {{ wizard.oa.panel }}
+                    &middot; Slot {{ wizard.oa.slot }}
+                    &middot; Port {{ wizard.oa.port }}
+                </td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-building-fill"></i> ODC</th>
+                <td>
+                    ODC <strong>{{ wizard.odc.odc_name }}</strong>
+                    &middot; {{ wizard.odc.panel }}
+                    &middot; Port {{ wizard.odc.port }}
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('action.wizard_save') }}">
+
+    <div class="form-section">
+        <div class="form-section-title"><i class="bi bi-bezier2"></i> Feeder</div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Nama Feeder</label>
+                <input type="text" name="feeder_name" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Kapasitas</label>
+                <input type="number" name="feeder_kap" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Core</label>
+                <input type="number" name="feeder_core" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">OTDR Jarak (km)</label>
+                <input type="number" step="0.01" name="feeder_otdr_jarak" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">OTDR Redaman (dB)</label>
+                <input type="number" step="0.01" name="feeder_otdr_redaman" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Status Core</label>
+                <div class="status-select-wrap">
+                    <span id="statusCoreIndicator" class="status-select-indicator"></span>
+                    <select name="feeder_core_status" id="feederCoreStatus" class="form-select"
+                            onchange="document.getElementById('statusCoreIndicator').className =
+                                'status-select-indicator' + (this.value ? ' status-' + this.value.toLowerCase().replace(' ', '-') : '');">
+                        <option value="">-- Pilih Status --</option>
+                        <option value="Isi Terpakai">Isi Terpakai</option>
+                        <option value="Kosong Baik">Kosong Baik</option>
+                        <option value="Kosong Rusak">Kosong Rusak</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Nama Feeder (ODC)</label>
+                <input type="text" name="feeder_name_odc" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Feeder Core (ODC)</label>
+                <input type="number" name="odc_feeder_core" class="form-control">
+            </div>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="form-section-title"><i class="bi bi-card-text"></i> Keterangan</div>
+        <textarea name="keterangan" class="form-control" rows="3"></textarea>
+    </div>
+
+    <div class="form-actions">
+        <a href="{{ url_for('action.wizard_cancel') }}" class="btn btn-ghost">Batal</a>
+        <button type="submit" class="btn btn-brand">
+            Simpan Koneksi
+        </button>
+    </div>
+
+</form>
+
+{% endblock %}
